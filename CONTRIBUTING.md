@@ -5,7 +5,7 @@ Thanks for helping. AwakeLid stays small on purpose: one job, no daemon, no netw
 ## Quick start
 
 ```bash
-git clone https://github.com/YOUR_GITHUB_USERNAME/AwakeLid.git && cd AwakeLid
+git clone https://github.com/theyasirahmad/awake-lid.git && cd awake-lid
 swift test              # core tests
 scripts/install.sh      # build and run the real app
 ```

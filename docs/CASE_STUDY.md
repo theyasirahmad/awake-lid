@@ -124,4 +124,6 @@ inspectable.
 - Shortcuts actions and a configurable global hotkey.
 - Compatibility reports from more Mac models (see [COMPATIBILITY.md](COMPATIBILITY.md)).
 
+The current plan lives in the [README roadmap](../README.md#roadmap).
+
 If it saves you a dead agent session, star the repo or open an issue with your Mac model.
