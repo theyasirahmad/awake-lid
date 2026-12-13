@@ -1,0 +1,68 @@
+name: Release
+
+# Push a tag like v1.0.0 to build, (optionally) sign + notarize, and publish a GitHub Release.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-14
+    env:
+      # Optional secrets. Without them the release is ad-hoc signed (users right-click > Open once).
+      CERT_P12_BASE64: ${{ secrets.DEVELOPER_ID_CERT_P12_BASE64 }}
+      CERT_PASSWORD: ${{ secrets.DEVELOPER_ID_CERT_PASSWORD }}
+      DEVELOPER_ID_NAME: ${{ secrets.DEVELOPER_ID_NAME }}
+      NOTARY_APPLE_ID: ${{ secrets.NOTARY_APPLE_ID }}
+      NOTARY_TEAM_ID: ${{ secrets.NOTARY_TEAM_ID }}
+      NOTARY_PASSWORD: ${{ secrets.NOTARY_APP_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check tag matches app version
+        run: |
+          scripts/check-version.sh
+          V=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' Resources/Info.plist)
+          [ "v$V" = "$GITHUB_REF_NAME" ] || { echo "Tag $GITHUB_REF_NAME != v$V"; exit 1; }
+
+      - name: Tests
+        run: swift test
+
+      - name: Import Developer ID certificate
+        if: env.CERT_P12_BASE64 != ''
+        run: |
+          KEYCHAIN=$RUNNER_TEMP/build.keychain
+          echo "$CERT_P12_BASE64" | base64 --decode > $RUNNER_TEMP/cert.p12
+          security create-keychain -p ci "$KEYCHAIN"
+          security set-keychain-settings -lut 3600 "$KEYCHAIN"
+          security unlock-keychain -p ci "$KEYCHAIN"
+          security import $RUNNER_TEMP/cert.p12 -k "$KEYCHAIN" -P "$CERT_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k ci "$KEYCHAIN"
+          security list-keychains -d user -s "$KEYCHAIN" login.keychain
+          echo "DEVELOPER_ID=$DEVELOPER_ID_NAME" >> "$GITHUB_ENV"
+
+      - name: Build app, zip and DMG
+        run: |
+          scripts/build-app.sh
+          scripts/make-dmg.sh
+
+      - name: Notarize
+        if: env.CERT_P12_BASE64 != '' && env.NOTARY_APPLE_ID != ''
+        run: |
+          xcrun notarytool store-credentials awakelid-notary \
+            --apple-id "$NOTARY_APPLE_ID" --team-id "$NOTARY_TEAM_ID" --password "$NOTARY_PASSWORD"
+          NOTARY_PROFILE=awakelid-notary scripts/notarize.sh
+
+      - name: Checksums
+        run: cd dist && shasum -a 256 *.zip *.dmg > SHA256SUMS.txt && cat SHA256SUMS.txt
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/*.zip
+            dist/*.dmg
+            dist/SHA256SUMS.txt
+          generate_release_notes: true
