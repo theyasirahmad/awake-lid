@@ -24,5 +24,5 @@ AwakeLid never sees your password, makes no network connections and collects no 
 ## Reporting a vulnerability
 
 Please report privately via **GitHub Security Advisories**
-(https://github.com/YOUR_GITHUB_USERNAME/AwakeLid/security/advisories/new), not a public issue.
+(https://github.com/theyasirahmad/awake-lid/security/advisories/new), not a public issue.
 You'll get a reply within a few days. Please include macOS version, steps and impact.

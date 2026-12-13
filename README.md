@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/YOUR_GITHUB_USERNAME/AwakeLid/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/YOUR_GITHUB_USERNAME/AwakeLid/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/theyasirahmad/awake-lid/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/theyasirahmad/awake-lid/actions/workflows/ci.yml/badge.svg"></a>
   <img alt="macOS 13+" src="https://img.shields.io/badge/macOS-13%2B-black">
   <img alt="Apple Silicon + Intel" src="https://img.shields.io/badge/Apple%20Silicon%20%2B%20Intel-universal-blue">
   <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-green"></a>
@@ -21,15 +21,35 @@
 
 ---
 
-## Why
+## Background
 
-A MacBook sleeps the moment you close the lid, unless an external display, keyboard and
-charger are attached. That stops everything you left running: a Claude Code or Cursor
-agent mid-task, a build, a download, the SSH session you meant to reach later over
-Tailscale.
+AwakeLid started with a dead session. An AI coding agent was halfway through a refactor,
+it was time to leave, so the laptop got closed and left on the desk. Checking in later
+from a phone over Tailscale, there was nothing to connect to: the Mac had gone to sleep
+40 minutes earlier, and the agent's work had stopped with it.
 
-`sudo pmset -a disablesleep 1` fixes it, but it's a root command you have to remember to
-undo. AwakeLid turns it into **one switch with guard rails**. → [Why it exists](docs/CASE_STUDY.md)
+That's how macOS is designed. A MacBook sleeps the moment you close the lid unless it's
+in clamshell mode, which needs an external display, a keyboard **and** a charger. On the
+sofa or on the move you have none of those, so everything you left running stops: a
+Claude Code or Cursor agent mid-task, a build, a download, the SSH session you meant to
+reach later.
+
+The usual fixes don't cover it:
+
+| Option | Why it falls short |
+|---|---|
+| `caffeinate`, Battery settings | Prevent *idle* sleep only. Closing the lid still sleeps the Mac. |
+| `sudo pmset -a disablesleep 1` | Works, but it's a root command you must remember to undo, and nothing tells you it's still on. |
+| Existing keep-awake apps | Some are excellent, but closed source or more than needed for something that runs a root command. |
+
+The real risk turned out to be the off switch: not keeping the Mac awake, but
+**forgetting to let it sleep again**. The first version, built in one sitting on
+6 December 2026, was a single Swift file with one button. A week of daily use showed what
+was missing: timers, battery and heat cut-offs, crash recovery, a native interface and a
+way for others to install it. AwakeLid 1.0 is that version: **one switch with guard
+rails**, in code small enough to read before you trust it with root.
+
+→ The full story, alternatives and design decisions: [docs/CASE_STUDY.md](docs/CASE_STUDY.md)
 
 ## Features
 
@@ -47,25 +67,70 @@ undo. AwakeLid turns it into **one switch with guard rails**. → [Why it exists
 ## Install
 
 ### Download
-Get `AwakeLid-x.y.z.dmg` (or `.zip`) from [Releases](https://github.com/YOUR_GITHUB_USERNAME/AwakeLid/releases)
+Get `AwakeLid-x.y.z.dmg` (or `.zip`) from [Releases](https://github.com/theyasirahmad/awake-lid/releases)
 and drag **AwakeLid** to **Applications**.
 
+> No release has been published yet. Until then, build from source (below).
 > Until releases are notarized, macOS may say the app "can't be checked". Right-click
 > AwakeLid → **Open** → **Open** once.
 
 ### Homebrew
+Coming with the first release (see [Roadmap](#roadmap)):
 ```bash
-brew install --cask YOUR_GITHUB_USERNAME/tap/awakelid
+brew install --cask theyasirahmad/tap/awakelid
 ```
 
 ### Build from source
 Requires macOS 13+ and Xcode or the Command Line Tools (`xcode-select --install`).
 ```bash
-git clone https://github.com/YOUR_GITHUB_USERNAME/AwakeLid.git
-cd AwakeLid
+git clone https://github.com/theyasirahmad/awake-lid.git
+cd awake-lid
 make install        # universal build → /Applications → opens it
 ```
 Have older copies around? `make cleanup` quits them safely, restores sleep and moves them to the Trash.
+
+## Run locally (development)
+
+### Requirements
+- macOS 13 Ventura or later, Apple Silicon or Intel.
+- Swift 5.9 or later: full **Xcode**, or just the **Command Line Tools** (`xcode-select --install`).
+  The app builds with either. Running `swift test` on a Mac needs full Xcode, because the
+  Command Line Tools don't include XCTest (see the Docker option below if you don't have it).
+- Optional: [ShellCheck](https://www.shellcheck.net) for `make lint` (`brew install shellcheck`).
+
+### Build and run
+```bash
+git clone https://github.com/theyasirahmad/awake-lid.git
+cd awake-lid
+swift build              # quick debug build: does it compile?
+make app                 # dist/AwakeLid.app (universal) + dist/AwakeLid-x.y.z.zip
+open dist/AwakeLid.app   # run your build without installing it
+make install             # or build, copy to /Applications and open
+```
+Run the `.app` rather than the bare binary from `swift run`: notifications, the
+`awakelid://` URL scheme and Open at Login need a real app bundle.
+
+### Tests and checks
+```bash
+swift test               # core unit tests (needs Xcode on macOS)
+docker run --rm -v "$PWD":/src -w /src swift:6.1 swift test   # same tests on Linux, no Xcode needed
+make lint                # version consistency + shellcheck
+```
+CI runs all three on every push and pull request.
+
+### Handy while developing
+```bash
+pmset -g | grep SleepDisabled      # 1 = keep-awake is on, 0 = normal sleep
+log stream --predicate 'subsystem == "io.github.awakelid.AwakeLid"'   # live app logs
+make cleanup                       # quit and trash stray copies from earlier builds
+sudo pmset -a disablesleep 0       # manual reset if a dev build ever leaves sleep off
+```
+
+### Where things live
+- `Sources/AwakeLidCore/`: all the risky decisions (pmset parsing, safety policy, sudoers rule, sessions). Pure Foundation and fully unit-tested.
+- `Sources/AwakeLid/`: the SwiftUI app (`App/`, `Views/`, `Platform/`). Keep it thin.
+- `Tests/AwakeLidCoreTests/`: tests with a fake `pmset` and `sudo`, so nothing touches your real power settings.
+- Before changing anything, read the **safety invariants** in [AGENTS.md](AGENTS.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Using AwakeLid
 
@@ -145,6 +210,26 @@ Full matrix and a 2-minute self-test: [docs/COMPATIBILITY.md](docs/COMPATIBILITY
 make uninstall
 ```
 Quits the app, restores sleep, removes the password-free rule and preferences, and moves the app to the Trash.
+
+## Roadmap
+
+Ideas, not promises. Anything that touches root, adds a dependency or goes online starts
+as an issue and a discussion first (see the safety invariants in [AGENTS.md](AGENTS.md)).
+
+**Next**
+- [ ] First tagged release with a DMG and zip (the release workflow is ready).
+- [ ] Signed and notarized builds, so the app opens without a warning (needs an Apple Developer ID).
+- [ ] Homebrew tap, so `brew install --cask theyasirahmad/tap/awakelid` works.
+- [ ] Screenshots and a short demo GIF in this README.
+- [ ] Compatibility reports from more Mac models and macOS versions ([how to help](docs/COMPATIBILITY.md)).
+
+**Later**
+- [ ] Shortcuts actions and a configurable global hotkey.
+- [ ] "Stay awake until this finishes": tie a session to a process (for example a build or an agent run) and turn off automatically when it exits.
+- [ ] Translations of the interface.
+- [ ] Update checks (Sparkle). This would be AwakeLid's first network access, so it must be opt-in and agreed in an issue first.
+
+Have an idea or a Mac model to report? [Open an issue](https://github.com/theyasirahmad/awake-lid/issues/new/choose).
 
 ## Contributing
 Issues and focused pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).

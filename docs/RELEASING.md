@@ -2,11 +2,9 @@
 
 ## One-time: before the first public release
 
-1. Replace `YOUR_GITHUB_USERNAME` everywhere:
-   ```bash
-   grep -rl YOUR_GITHUB_USERNAME . --exclude-dir=.build | xargs sed -i '' 's/YOUR_GITHUB_USERNAME/<your-username>/g'
-   ```
-2. Fill in MAINTAINERS.md and .github/CODEOWNERS with your GitHub username.
+1. ✅ Repository links point to `github.com/theyasirahmad/awake-lid`.
+   (A fork should search for `theyasirahmad/awake-lid` and `@theyasirahmad` and replace them.)
+2. ✅ MAINTAINERS.md and .github/CODEOWNERS name the maintainer.
 3. (Optional) Change the bundle id `io.github.awakelid.AwakeLid` to `io.github.<your-username>.AwakeLid`
    in `Resources/Info.plist`, `Sources/AwakeLidCore/AppInfo.swift`, `scripts/*.sh` and the cask.
 4. Create the GitHub repo, push, and check that CI is green.

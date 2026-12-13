@@ -5,7 +5,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [Sem
 
 ## [Unreleased]
 
+### Added
+- README: background story, "Run locally (development)" guide and a roadmap.
+
+### Changed
+- Repository links, CODEOWNERS, maintainers and the Homebrew template now point to `github.com/theyasirahmad/awake-lid`.
+
 ### Fixed
+- CI and release workflows run on `macos-latest` (GitHub retired the `macos-14` runner, so the macOS job never started) and use `actions/checkout@v5`.
 - Builds with the Command Line Tools alone: the welcome tour no longer uses the `@State` macro, whose plugin ships only with Xcode. Behaviour is unchanged.
 - `scripts/build-app.sh` keeps each architecture's binary separate, so universal builds no longer fail with "same architectures found" (newer SwiftPM writes every arch to the same folder).
 

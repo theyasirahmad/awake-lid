@@ -8,7 +8,7 @@ public enum AppInfo {
     public static let bundleIdentifier = "io.github.awakelid.AwakeLid"
     public static let urlScheme = "awakelid"
     /// Set to your repository before publishing (see docs/RELEASING.md).
-    public static let repositoryURL = "https://github.com/YOUR_GITHUB_USERNAME/AwakeLid"
+    public static let repositoryURL = "https://github.com/theyasirahmad/awake-lid"
     public static var issuesURL: String { repositoryURL + "/issues" }
     public static var licenseURL: String { repositoryURL + "/blob/main/LICENSE" }
 }

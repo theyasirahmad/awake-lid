@@ -1,8 +1,8 @@
 # Pull requests touching these paths request a review from the maintainers.
 # Replace with your GitHub username (or a team) before publishing.
-*                               @YOUR_GITHUB_USERNAME
+*                               @theyasirahmad
 
 # Anything that runs with administrator rights gets extra scrutiny.
-/Sources/AwakeLidCore/SudoersRule.swift      @YOUR_GITHUB_USERNAME
-/Sources/AwakeLidCore/SleepController.swift  @YOUR_GITHUB_USERNAME
-/Sources/AwakeLid/Platform/Privileges.swift  @YOUR_GITHUB_USERNAME
+/Sources/AwakeLidCore/SudoersRule.swift      @theyasirahmad
+/Sources/AwakeLidCore/SleepController.swift  @theyasirahmad
+/Sources/AwakeLid/Platform/Privileges.swift  @theyasirahmad
